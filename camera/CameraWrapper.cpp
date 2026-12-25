@@ -239,6 +239,12 @@ static char* camera_fixup_setparams(struct camera_device* device, const char* se
     
 	params.set(android::CameraParameters::KEY_SUPPORTED_PREVIEW_SIZES, "640x360,640x480,528x432,352x288,320x240,176x144");
     if (id == FRONT_CAMERA_ID) {
+        /* The front SR200PC20 only streams in camcorder mode: in normal preview mode the
+         * pipeline delivers the first frame and then drops every following one (the kernel
+         * driver's "auto fps" preview registers vs. its fixed 24 fps camcorder registers).
+         * Always run it with the recording hint; pictures are then taken as live snapshots. */
+        params.set(android::CameraParameters::KEY_RECORDING_HINT, "true");
+
         /* The front YUV sensor (SR200PC20) only supports (10000,24000) and (24000,24000).
          * Forcing the back camera's 7.5-30 fps makes the HAL reject the parameters and the
          * preview stalls after the first frame: keep a supported range instead. */
