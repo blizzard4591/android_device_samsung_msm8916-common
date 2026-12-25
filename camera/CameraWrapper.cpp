@@ -194,7 +194,11 @@ static char* camera_fixup_getparams(int id, const char* settings) {
      */
     params.set(KEY_VIDEO_HFR_VALUES, "off");
 
-    params.set(android::CameraParameters::KEY_SUPPORTED_PREVIEW_SIZES, "640x360,640x480,352x288,320x240,176x144");
+    /* Only the back camera gets the reduced preview size list; the front SR200PC20 keeps its own
+     * (800x600,640x480,320x240,176x144) so apps don't pick sizes it can't deliver. */
+    if (id == BACK_CAMERA_ID) {
+        params.set(android::CameraParameters::KEY_SUPPORTED_PREVIEW_SIZES, "640x360,640x480,352x288,320x240,176x144");
+    }
 
     /* Enforce video-snapshot-supported to true */
     params.set(android::CameraParameters::KEY_VIDEO_SNAPSHOT_SUPPORTED, "true");
@@ -234,7 +238,17 @@ static char* camera_fixup_setparams(struct camera_device* device, const char* se
 #endif
     
 	params.set(android::CameraParameters::KEY_SUPPORTED_PREVIEW_SIZES, "640x360,640x480,528x432,352x288,320x240,176x144");
-    params.set(android::CameraParameters::KEY_PREVIEW_FPS_RANGE, "7500,30000");
+    if (id == FRONT_CAMERA_ID) {
+        /* The front YUV sensor (SR200PC20) only supports (10000,24000) and (24000,24000).
+         * Forcing the back camera's 7.5-30 fps makes the HAL reject the parameters and the
+         * preview stalls after the first frame: keep a supported range instead. */
+        const char* range = params.get(android::CameraParameters::KEY_PREVIEW_FPS_RANGE);
+        if (!range || (strcmp(range, "10000,24000") && strcmp(range, "24000,24000"))) {
+            params.set(android::CameraParameters::KEY_PREVIEW_FPS_RANGE, "10000,24000");
+        }
+    } else {
+        params.set(android::CameraParameters::KEY_PREVIEW_FPS_RANGE, "7500,30000");
+    }
 
     if (id != 1) {
         params.set(KEY_ZSL, isVideo ? "off" : "on");
