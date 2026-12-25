@@ -91,7 +91,7 @@ PRODUCT_PROPERTY_OVERRIDES += \
 # Data modules
 PRODUCT_PROPERTY_OVERRIDES += \
     persist.data.netmgrd.qos.enable=false \
-    ro.use_data_netmgrd=false
+    ro.use_data_netmgrd?=false
 
 # FM
 PRODUCT_PROPERTY_OVERRIDES += \
